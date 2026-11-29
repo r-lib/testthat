@@ -2,16 +2,9 @@
 
 `SlowReporter` is designed to identify slow tests. It reports the
 execution time for each test and can optionally filter out tests that
-run faster than a specified threshold (default: 1 second). This reporter
-is useful for performance optimization and identifying tests that may
-benefit from optimization or parallelization.
-
-`SlowReporter` is designed to identify slow tests. It reports the
-execution time for each test, ignoring tests faster than a specified
-threshold (default: 0.5s).
-
-The easiest way to run it over your package is with
-`devtools::test(reporter = "slow")`.
+run faster than a specified threshold (default: 0.5 seconds). This
+reporter is useful for performance optimization and identifying tests
+that may benefit from optimization or parallelization.
 
 ## See also
 

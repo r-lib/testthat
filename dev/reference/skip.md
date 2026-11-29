@@ -108,8 +108,8 @@ skip_if_translated(msgid = "'%s' not found")
 
 - `skip_if_offline()` skips if an internet connection is not available
   (using
-  [`curl::nslookup()`](https://jeroen.r-universe.dev/curl/reference/nslookup.html))
-  or if the test is run on CRAN. Requires {curl} to be installed and
+  [`curl::nslookup()`](https://rdrr.io/pkg/curl/man/nslookup.html)) or
+  if the test is run on CRAN. Requires {curl} to be installed and
   included in the dependencies of your package.
 
 - `skip_if_translated("msg")` skips tests if the "msg" is translated.

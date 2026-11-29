@@ -29,16 +29,16 @@ expect_snapshot_value(
   Serialization style to use:
 
   - `json` uses
-    [`jsonlite::fromJSON()`](https://jeroen.r-universe.dev/jsonlite/reference/fromJSON.html)
+    [`jsonlite::fromJSON()`](https://rdrr.io/pkg/jsonlite/man/fromJSON.html)
     and
-    [`jsonlite::toJSON()`](https://jeroen.r-universe.dev/jsonlite/reference/fromJSON.html).
+    [`jsonlite::toJSON()`](https://rdrr.io/pkg/jsonlite/man/fromJSON.html).
     This produces the simplest output but only works for relatively
     simple objects.
 
   - `json2` uses
-    [`jsonlite::serializeJSON()`](https://jeroen.r-universe.dev/jsonlite/reference/serializeJSON.html)
+    [`jsonlite::serializeJSON()`](https://rdrr.io/pkg/jsonlite/man/serializeJSON.html)
     and
-    [`jsonlite::unserializeJSON()`](https://jeroen.r-universe.dev/jsonlite/reference/serializeJSON.html)
+    [`jsonlite::unserializeJSON()`](https://rdrr.io/pkg/jsonlite/man/serializeJSON.html)
     which are more verbose but work for a wider range of type.
 
   - `deparse` uses [`deparse()`](https://rdrr.io/r/base/deparse.html),
