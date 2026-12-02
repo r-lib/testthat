@@ -24,15 +24,18 @@ ListReporter <- R6::R6Class(
     },
 
     start_test = function(context, test) {
+      running <- self$running[[self$current_file]]
       # is this a new test block?
       if (
-        !identical(self$running[[self$current_file]]$context, context) ||
-          !identical(self$running[[self$current_file]]$test, test)
+        !identical(running$context, context) || !identical(running$test, test)
       ) {
-        self$running[[self$current_file]]$context <- context
-        self$running[[self$current_file]]$test <- test
-        self$running[[self$current_file]]$expectations <- Stack$new()
-        self$running[[self$current_file]]$start_time <- proc.time()
+        self$running[[self$current_file]] <- list(
+          start_time = proc.time(),
+          expectations = Stack$new(),
+          context = context,
+          test = test,
+          parent = running
+        )
       }
     },
 
@@ -50,13 +53,12 @@ ListReporter <- R6::R6Class(
     },
 
     end_test = function(context, test) {
-      elapsed <- as.double(
-        proc.time() - self$running[[self$current_file]]$start_time
-      )
+      running <- self$running[[self$current_file]]
+      elapsed <- as.double(proc.time() - running$start_time)
 
       results <- list()
-      if (!is.null(self$running[[self$current_file]]$expectations)) {
-        results <- self$running[[self$current_file]]$expectations$as_list()
+      if (!is.null(running$expectations)) {
+        results <- running$expectations$as_list()
       }
 
       self$results$push(list(
@@ -69,7 +71,7 @@ ListReporter <- R6::R6Class(
         results = results
       ))
 
-      self$running[[self$current_file]]$expectations <- NULL
+      self$running[[self$current_file]] <- running$parent
     },
 
     start_file = function(name) {
