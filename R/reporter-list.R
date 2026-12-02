@@ -24,6 +24,10 @@ ListReporter <- R6::R6Class(
     },
 
     start_test = function(context, test) {
+      if (private$resuming_test) {
+        return(invisible())
+      }
+
       running <- self$running[[self$current_file]]
       # is this a new test block?
       if (

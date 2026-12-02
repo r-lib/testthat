@@ -108,10 +108,25 @@ test_that("test_dir counts expectations around nested tests", {
     'test_that("other", expect_true(TRUE))',
     file.path(path, "test-other.R")
   )
+
+  ObservingReporter <- R6Class(
+    "ObservingReporter",
+    inherit = ListReporter,
+    public = list(
+      starts = 0L,
+      start_test = function(context, test) {
+        self$starts <- self$starts + 1L
+        super$start_test(context, test)
+      }
+    )
+  )
+  observer <- ObservingReporter$new()
+  reporter <- MultiReporter$new(list(ParallelProgressReporter$new(), observer))
+  reporter$capabilities$parallel_updates <- TRUE
   capture.output(suppressMessages(
     parallel <- test_dir(
       path,
-      reporter = ParallelProgressReporter$new(),
+      reporter = reporter,
       package = "testthat",
       load_package = "installed",
       stop_on_failure = FALSE
@@ -122,6 +137,12 @@ test_that("test_dir counts expectations around nested tests", {
   idx <- match(results$test, parallel$test)
   expect_equal(parallel$failed[idx], results$failed)
   expect_equal(parallel$passed[idx], results$passed)
+  observed <- as.data.frame(observer$get_results())
+  expect_equal(
+    observed[c("test", "failed", "passed")],
+    parallel[c("test", "failed", "passed")]
+  )
+  expect_gt(observer$starts, nrow(parallel))
 })
 
 test_that("works in parallel", {

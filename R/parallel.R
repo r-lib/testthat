@@ -114,10 +114,6 @@ default_num_cpus <- function() {
 parallel_event_loop_smooth <- function(queue, reporters, test_dir) {
   update_interval <- 0.1
   next_update <- proc.time()[[3]] + update_interval
-  resumed_reporters <- Filter(
-    \(reporter) !inherits(reporter, "ListReporter"),
-    reporters$multi$reporters
-  )
 
   while (!queue$is_idle()) {
     # How much time do we have to poll before the next UI update?
@@ -147,8 +143,7 @@ parallel_event_loop_smooth <- function(queue, reporters, test_dir) {
 
       if (m$cmd != "DONE") {
         reporters$multi$start_file(m$filename)
-        # ListReporter retains each file's running tests across messages.
-        o_apply(resumed_reporters, "start_test", m$context, m$test)
+        reporters$multi$.resume_test(m$context, m$test)
         if (m$type == "snapshotter") {
           snapshotter <- getOption("testthat.snapshotter")
           do.call(snapshotter[[m$cmd]], m$args)
