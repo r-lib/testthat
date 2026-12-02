@@ -143,7 +143,7 @@ parallel_event_loop_smooth <- function(queue, reporters, test_dir) {
 
       if (m$cmd != "DONE") {
         reporters$multi$start_file(m$filename)
-        reporters$multi$start_test(m$context, m$test)
+        reporters$multi$.resume_test(m$context, m$test)
         if (m$type == "snapshotter") {
           snapshotter <- getOption("testthat.snapshotter")
           do.call(snapshotter[[m$cmd]], m$args)

@@ -4,6 +4,7 @@
 * `expect_setequal()` uses better wording in the results (@mcol, #2310).
 * `expect_shape()` evaluates `object` only once (@michaelchirico, #2345).
 * `SlowReporter()` outputs the correct number of additional slow tests after the slowest 10 when there are more than 10 slow tests overall (@mcol, #2370).
+* `test_dir()` counts expectations made before and after nested `test_that()` blocks and now fails if any of those expectations fail (#2377).
 
 # testthat 3.3.2
 
