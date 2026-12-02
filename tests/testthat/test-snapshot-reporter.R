@@ -216,3 +216,64 @@ test_that("can filter with desc", {
 
   expect_equal(snaps_all, snaps_filtered)
 })
+
+test_that("partial and multiple desc matches preserve untouched snapshots", {
+  path <- withr::local_tempdir()
+
+  suppressWarnings({
+    snapper <- local_test_snapshotter(snap_dir = path)
+    snapper$start_file("snapshot")
+    snapper$start_test(test = "first part")
+    expect_snapshot_output(cat("1"), cran = TRUE)
+    snapper$end_test()
+    snapper$start_test(test = "untouched")
+    expect_snapshot_output(cat("keep"), cran = TRUE)
+    snapper$end_test()
+    snapper$start_test(test = "second part")
+    expect_snapshot_output(cat("2"), cran = TRUE)
+    snapper$end_test()
+    snapper$end_file()
+  })
+  snaps_all <- readLines(file.path(path, "snapshot.md"))
+
+  # Partial desc matches two tests (neither starting with "part") without
+  # duplicating snapshots or dropping "untouched"
+  snapper <- local_test_snapshotter(snap_dir = path, desc = "part")
+  snapper$start_file("snapshot")
+  snapper$start_test(test = "first part")
+  expect_snapshot_output(cat("1"), cran = TRUE)
+  snapper$end_test()
+  snapper$start_test(test = "second part")
+  expect_snapshot_output(cat("2"), cran = TRUE)
+  snapper$end_test()
+  snapper$end_file()
+
+  expect_equal(readLines(file.path(path, "snapshot.md")), snaps_all)
+})
+
+test_that("desc filtering does not delete file snapshots from unrun tests", {
+  local_on_cran(FALSE)
+  withr::local_envvar(CI = "false")
+
+  dir <- withr::local_tempdir()
+  writeLines(
+    c(
+      'local_edition(3)',
+      'test_that("alpha", {',
+      '  p <- withr::local_tempfile()',
+      '  writeLines("a", p)',
+      '  expect_snapshot_file(p, "a.txt")',
+      '})',
+      'test_that("beta", {',
+      '  expect_true(TRUE)',
+      '})'
+    ),
+    file.path(dir, "test-filesnap.R")
+  )
+
+  suppressWarnings(test_dir(dir, reporter = "silent"))
+  expect_true(file.exists(file.path(dir, "_snaps", "filesnap", "a.txt")))
+
+  test_dir(dir, desc = "beta", reporter = "silent")
+  expect_true(file.exists(file.path(dir, "_snaps", "filesnap", "a.txt")))
+})

@@ -79,6 +79,8 @@ test_that("checks its inputs", {
     source_file(1)
     source_file("x")
     source_file(".", "x")
+    source_file(".", desc = 1)
+    source_file(".", desc = NA_character_)
   })
 })
 
@@ -174,13 +176,30 @@ test_that("works on code like the describe() example", {
     )
   )
 
-  # what happens for an unimplemented specification?
-  expect_snapshot(
-    error = TRUE,
+  expect_equal(
+    filter_desc(code, c("math", "div", "divide two")),
+    exprs(
+      describe("math library", {
+        x1 <- 1
+        x2 <- 1
+        describe("division()", {
+          x1 <- 10
+          x2 <- 2
+          it("can divide two numbers", {
+            expect_equal(x1 / x2, division(x1, x2))
+          })
+        })
+      })
+    )
+  )
+
+  # unimplemented specification has no body so it is not matched
+  expect_equal(
     filter_desc(
       code,
       c("math library", "division()", "can handle division by 0")
-    )
+    ),
+    exprs()
   )
 })
 
@@ -196,18 +215,91 @@ test_that("preserve srcrefs", {
   expect_snapshot(filter_desc(code, "foo"))
 })
 
-test_that("errors if zero or duplicate labels", {
+test_that("allows zero, partial, and multiple matches", {
   code <- exprs(
     f(),
-    test_that("baz", {}),
-    test_that("baz", {}),
-    g()
+    test_that("other", {}),
+    test_that("S3 generic promoted to method", {}),
+    g(),
+    test_that("skip me", {}),
+    test_that("S3 generic promoted in namespace", {}),
+    h()
   )
 
-  expect_snapshot(error = TRUE, {
-    filter_desc(code, "baz")
-    filter_desc(code, "missing")
-  })
+  expect_equal(filter_desc(code, "missing"), exprs())
+  expect_equal(
+    filter_desc(code, "S3 generic promoted"),
+    code[c(1, 3, 4, 6)]
+  )
+})
+
+test_that("matches desc literally rather than as a regular expression", {
+  code <- exprs(
+    test_that("verify_output() (#945)", {}),
+    test_that("expect_s[34]_class works", {}),
+    test_that("expect_no_* passes", {}),
+    test_that("handles {braces}", {})
+  )
+
+  expect_equal(filter_desc(code, "verify_output() (#945)"), code[1])
+  expect_equal(filter_desc(code, "expect_s[34]_class"), code[2])
+  expect_equal(filter_desc(code, "expect_no_*"), code[3])
+  expect_equal(filter_desc(code, "{braces}"), code[4])
+})
+
+test_that("recursive filter drops outer matches without inner matches", {
+  code <- exprs(
+    setup_all(),
+    describe("math addition", {
+      it("can add", {})
+    }),
+    setup_div(),
+    describe("math division", {
+      it("can divide", {})
+    }),
+    trailing()
+  )
+
+  expect_equal(
+    filter_desc(code, c("math", "divide")),
+    exprs(
+      setup_all(),
+      setup_div(),
+      describe("math division", {
+        it("can divide", {})
+      })
+    )
+  )
+  expect_equal(filter_desc(code, c("math", "missing")), exprs())
+})
+
+test_that("source_file() skips evaluation when desc has no matches", {
+  path <- withr::local_tempfile(fileext = ".R")
+  writeLines(
+    c("ran_setup <- TRUE", 'test_that("alpha", { expect_true(TRUE) })'),
+    path
+  )
+
+  env <- new.env(parent = emptyenv())
+  source_file(path, env = env, desc = "missing", wrap = FALSE)
+  expect_false(exists("ran_setup", envir = env, inherits = FALSE))
+})
+
+test_that("source_dir() passes desc", {
+  dir <- withr::local_tempdir()
+  writeLines(
+    c("from_a <- TRUE", 'test_that("alpha", { expect_true(TRUE) })'),
+    file.path(dir, "a.R")
+  )
+  writeLines(
+    c("from_b <- TRUE", 'test_that("beta", { expect_true(TRUE) })'),
+    file.path(dir, "b.R")
+  )
+
+  env <- new.env(parent = globalenv())
+  source_dir(dir, env = env, desc = "beta", wrap = FALSE)
+  expect_false(exists("from_a", envir = env, inherits = FALSE))
+  expect_true(exists("from_b", envir = env, inherits = FALSE))
 })
 
 test_that("source_dir()", {

@@ -1,5 +1,6 @@
 # testthat (development version)
 
+* `desc` filtering now uses fixed substring matching, supports matching multiple tests, and skips files with zero matches instead of erroring. `test_dir()`, `test_local()`, `test_package()`, and `test_check()` now accept `desc` as well (@MichaelChirico, #2328).
 * `run_cpp_tests()` no longer accidentally reports that a test has been skipped (#2315).
 * `expect_setequal()` uses better wording in the results (@mcol, #2310).
 * `expect_shape()` evaluates `object` only once (@michaelchirico, #2345).

@@ -169,3 +169,80 @@ test_that("snapshots are removed if test file is removed", {
   expect_false(file.exists(file.path(snaps, "snap-2.md")))
   expect_true(file.exists(file.path(snaps, "snap-3.md")))
 })
+
+test_that("parallel respects desc and skips non-matching files", {
+  skip_on_covr()
+  withr::local_envvar(c(TESTTHAT_PARALLEL = "TRUE"))
+
+  # Chunky event loop (SummaryReporter)
+  capture.output(suppressMessages(
+    ret <- test_local(
+      test_path("test-parallel", "ok"),
+      reporter = "summary",
+      desc = "good"
+    )
+  ))
+  tdf <- as.data.frame(ret)
+  expect_equal(tdf$test, "this is good")
+  expect_equal(tdf$failed, 0)
+
+  # Smooth event loop (ListReporter)
+  capture.output(suppressMessages(
+    ret_smooth <- test_local(
+      test_path("test-parallel", "ok"),
+      reporter = "list",
+      desc = "good"
+    )
+  ))
+  expect_equal(as.data.frame(ret_smooth)$test, "this is good")
+
+  # All files skipped (0 matches)
+  capture.output(suppressMessages(
+    ret_empty <- test_local(
+      test_path("test-parallel", "ok"),
+      reporter = "summary",
+      desc = "does not match"
+    )
+  ))
+  expect_length(ret_empty, 0)
+})
+
+test_that("parallel snapshots are preserved when filtering by desc", {
+  skip_on_covr()
+  skip_on_cran()
+  withr::local_envvar(c(TESTTHAT_PARALLEL = "TRUE", CI = "false"))
+
+  tmp <- withr::local_tempdir("testthat-snap-")
+  file.copy(test_path("test-parallel", "snap"), tmp, recursive = TRUE)
+  writeLines(
+    c(
+      'test_that("snapshot", { expect_snapshot(1:10) })',
+      'test_that("second test", { expect_snapshot(99) })'
+    ),
+    file.path(tmp, "snap", "tests", "testthat", "test-snap-1.R")
+  )
+
+  # Record all snapshots first
+  capture.output(suppressMessages(
+    test_local(
+      file.path(tmp, "snap"),
+      reporter = "summary",
+      stop_on_failure = FALSE
+    )
+  ))
+  snaps <- file.path(tmp, "snap", "tests", "testthat", "_snaps")
+  snap1_before <- readLines(file.path(snaps, "snap-1.md"))
+
+  # Run only one test via partial desc match; untouched snapshots stay intact
+  capture.output(suppressMessages(
+    ret <- test_local(
+      file.path(tmp, "snap"),
+      reporter = "summary",
+      desc = "second"
+    )
+  ))
+  expect_equal(as.data.frame(ret)$test, "second test")
+  expect_equal(readLines(file.path(snaps, "snap-1.md")), snap1_before)
+  expect_true(file.exists(file.path(snaps, "snap-2.md")))
+  expect_true(file.exists(file.path(snaps, "snap-3.md")))
+})

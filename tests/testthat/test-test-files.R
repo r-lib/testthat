@@ -50,11 +50,88 @@ test_that("can control if warnings errors", {
   expect_no_error(test_warning(stop_on_warning = FALSE))
 })
 
+test_that("test_dir() can filter by desc and skips non-matching files", {
+  withr::local_envvar(TESTTHAT_PARALLEL = "FALSE")
+
+  # Matches two tests in test-basic.R and skips failing/erroring files
+  res <- test_dir(
+    test_path("test_dir"),
+    desc = "logical tests",
+    reporter = "silent"
+  )
+  df <- as.data.frame(res)
+  expect_equal(
+    df$test,
+    c("logical tests act as expected", "logical tests ignore attributes")
+  )
+  expect_equal(df$file, c("test-basic.R", "test-basic.R"))
+
+  # ProgressReporter does not emit lines for skipped files
+  out <- capture.output(
+    test_dir(
+      test_path("test_dir"),
+      desc = "logical tests",
+      reporter = ProgressReporter$new(show_praise = FALSE)
+    )
+  )
+  expect_true(any(grepl("basic", out, fixed = TRUE)))
+  expect_false(any(grepl("failures", out, fixed = TRUE)))
+  expect_false(any(grepl("errors", out, fixed = TRUE)))
+
+  # Zero matches across all files returns empty results without error
+  empty <- test_dir(
+    test_path("test_dir"),
+    desc = "does not match anything",
+    reporter = "silent"
+  )
+  expect_length(empty, 0)
+
+  expect_error(
+    test_dir(test_path("test_dir"), desc = 1, reporter = "silent"),
+    "character vector"
+  )
+  expect_error(
+    test_dir(test_path("test_dir"), desc = NA_character_, reporter = "silent"),
+    "missing values"
+  )
+})
+
+test_that("test_local() can filter by desc", {
+  withr::local_envvar(TESTTHAT_PARALLEL = "FALSE")
+  res <- test_local(
+    test_path("test-parallel", "ok"),
+    desc = "good",
+    reporter = "silent"
+  )
+  df <- as.data.frame(res)
+  expect_equal(df$test, "this is good")
+  expect_equal(df$failed, 0)
+})
+
 # test_file ---------------------------------------------------------------
 
 test_that("can test single file", {
   out <- test_file(test_path("test_dir/test-basic.R"), reporter = "silent")
   expect_length(out, 5)
+})
+
+test_that("test_file() supports partial, multiple, and zero desc matches", {
+  out <- test_file(
+    test_path("test_dir/test-basic.R"),
+    desc = "logical tests",
+    reporter = "silent"
+  )
+  expect_equal(
+    as.data.frame(out)$test,
+    c("logical tests act as expected", "logical tests ignore attributes")
+  )
+
+  empty <- test_file(
+    test_path("test_dir/test-basic.R"),
+    desc = "does not match anything",
+    reporter = "silent"
+  )
+  expect_length(empty, 0)
 })
 
 test_that("complains if file doesn't exist", {

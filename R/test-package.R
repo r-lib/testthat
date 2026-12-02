@@ -64,7 +64,8 @@ test_local <- function(
   reporter = NULL,
   ...,
   load_package = "source",
-  shuffle = FALSE
+  shuffle = FALSE,
+  desc = NULL
 ) {
   package <- pkgload::pkg_name(path)
   test_path <- file.path(pkgload::pkg_path(path), "tests", "testthat")
@@ -76,6 +77,7 @@ test_local <- function(
     reporter = reporter,
     ...,
     load_package = load_package,
-    shuffle = shuffle
+    shuffle = shuffle,
+    desc = desc
   )
 }

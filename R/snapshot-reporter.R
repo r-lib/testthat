@@ -11,6 +11,7 @@ SnapshotReporter <- R6::R6Class(
     variants_changed = FALSE,
     fail_on_new = NULL,
     desc = NULL,
+    tests_seen = character(),
 
     old_snaps = NULL,
     cur_snaps = NULL,
@@ -30,6 +31,7 @@ SnapshotReporter <- R6::R6Class(
       self$file <- context_name(path)
       self$test_file_seen <- c(self$test_file_seen, self$file)
       self$snap_file_saved <- character()
+      self$tests_seen <- character()
 
       self$variants_changed <- character()
 
@@ -37,20 +39,10 @@ SnapshotReporter <- R6::R6Class(
       self$cur_snaps <- FileSnaps$new(self$snap_dir, self$file, type = "cur")
       self$new_snaps <- FileSnaps$new(self$snap_dir, self$file, type = "new")
 
-      if (!is.null(self$desc)) {
-        # When filtering tests, we need to copy over all of the old snapshots,
-        # apart from the one that matches the test
-        snaps <- self$old_snaps$snaps
-        test_name <- test_description(self$desc)
-        for (variant in names(snaps)) {
-          # In the case of subtests, snaps are named a / b / c1, a / b / c2 etc.
-          # So if we run a / b, we want to remove a / b, a / b / c, a / b / c2
-          # Subtests that use / in their names are not currently supported.
-          matches <- startsWith(names(snaps[[variant]]), test_name)
-          # Can't just remove because we want to preserve order
-          snaps[[variant]][matches] <- rep(list(NULL), sum(matches))
-        }
-        self$cur_snaps$snaps <- snaps
+      if (length(self$desc) > 0) {
+        # When filtering tests, start from all old snapshots and clear each
+        # test's old snapshots in start_test() as it actually runs.
+        self$cur_snaps$snaps <- self$old_snaps$snaps
       }
 
       if (!is.null(test)) {
@@ -64,6 +56,17 @@ SnapshotReporter <- R6::R6Class(
       }
 
       self$test <- gsub("\n", "", test)
+      if (length(self$desc) > 0 && !(self$test %in% self$tests_seen)) {
+        self$tests_seen <- c(self$tests_seen, self$test)
+        snaps <- self$cur_snaps$snaps
+        for (variant in names(snaps)) {
+          if (self$test %in% names(snaps[[variant]])) {
+            # Can't just remove because we want to preserve order
+            snaps[[variant]][self$test] <- list(NULL)
+          }
+        }
+        self$cur_snaps$snaps <- snaps
+      }
     },
 
     # Called by expectation
@@ -189,7 +192,11 @@ SnapshotReporter <- R6::R6Class(
     end_reporter = function() {
       # clean up if we've seen all files
       tests <- context_name(find_test_scripts(".", full.names = FALSE))
-      if (!on_ci() && all(tests %in% self$test_file_seen)) {
+      if (
+        length(self$desc) == 0 &&
+          !on_ci() &&
+          all(tests %in% self$test_file_seen)
+      ) {
         snapshot_cleanup(
           self$snap_dir,
           test_files_seen = self$test_file_seen,
