@@ -25,14 +25,16 @@
     Condition
       Error:
       ! `env` must be an environment, not the string "x".
-
-# works on code like the describe() example
-
     Code
-      filter_desc(code, c("math library", "division()", "can handle division by 0"))
+      source_file(".", desc = 1)
     Condition
       Error:
-      ! Failed to find test with description "can handle division by 0".
+      ! `desc` must be a character vector or `NULL`, not the number 1.
+    Code
+      source_file(".", desc = NA_character_)
+    Condition
+      Error:
+      ! `desc` can't contain missing values.
 
 # preserve srcrefs
 
@@ -42,17 +44,4 @@
       expression(test_that("foo", {
             # this is a comment
           }))
-
-# errors if zero or duplicate labels
-
-    Code
-      filter_desc(code, "baz")
-    Condition
-      Error:
-      ! Found multiple tests with description "baz".
-    Code
-      filter_desc(code, "missing")
-    Condition
-      Error:
-      ! Failed to find test with description "missing".
 

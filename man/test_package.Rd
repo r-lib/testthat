@@ -15,7 +15,8 @@ test_local(
   reporter = NULL,
   ...,
   load_package = "source",
-  shuffle = FALSE
+  shuffle = FALSE,
+  desc = NULL
 )
 }
 \arguments{
@@ -45,6 +46,12 @@ field in your DESCRIPTION file:
 
 \item{shuffle}{If \code{TRUE}, randomly reorder the top-level expressions
 in the file.}
+
+\item{desc}{A character vector used to filter tests by description.
+Tests whose description contains \code{desc} (using fixed substring matching)
+are run, along with any preceding non-test code. Supply a character vector
+of length > 1 to recursively filter nested subtests (e.g. \code{\link[=it]{it()}} inside
+\code{\link[=describe]{describe()}}). Files with no matching tests are skipped.}
 }
 \value{
 A list (invisibly) containing data about the test results.

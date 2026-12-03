@@ -24,7 +24,8 @@ source_dir(
   env = test_env(),
   chdir = TRUE,
   wrap = TRUE,
-  shuffle = FALSE
+  shuffle = FALSE,
+  desc = NULL
 )
 
 source_test_helpers(path = "tests/testthat", env = test_env())
@@ -40,9 +41,11 @@ source_test_teardown(path = "tests/testthat", env = test_env())
 
 \item{chdir}{Change working directory to \code{dirname(path)}?}
 
-\item{desc}{A character vector used to filter tests. This is used to
-(recursively) filter the content of the file, so that only the non-test
-code up to and including the matching test is run.}
+\item{desc}{A character vector used to filter tests by description.
+Tests whose description contains \code{desc} (using fixed substring matching)
+are run, along with any preceding non-test code. Supply a character vector
+of length > 1 to recursively filter nested subtests (e.g. \code{\link[=it]{it()}} inside
+\code{\link[=describe]{describe()}}). Files with no matching tests are skipped.}
 
 \item{wrap}{Automatically wrap all code within \code{\link[=test_that]{test_that()}}? This ensures
 that all expectations are reported, even if outside a test block.}

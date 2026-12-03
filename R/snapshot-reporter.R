@@ -11,6 +11,8 @@ SnapshotReporter <- R6::R6Class(
     variants_changed = FALSE,
     fail_on_new = NULL,
     desc = NULL,
+    tests_seen = character(),
+    tests_reset = character(),
 
     old_snaps = NULL,
     cur_snaps = NULL,
@@ -30,6 +32,8 @@ SnapshotReporter <- R6::R6Class(
       self$file <- context_name(path)
       self$test_file_seen <- c(self$test_file_seen, self$file)
       self$snap_file_saved <- character()
+      self$tests_seen <- character()
+      self$tests_reset <- character()
 
       self$variants_changed <- character()
 
@@ -37,20 +41,15 @@ SnapshotReporter <- R6::R6Class(
       self$cur_snaps <- FileSnaps$new(self$snap_dir, self$file, type = "cur")
       self$new_snaps <- FileSnaps$new(self$snap_dir, self$file, type = "new")
 
-      if (!is.null(self$desc)) {
-        # When filtering tests, we need to copy over all of the old snapshots,
-        # apart from the one that matches the test
-        snaps <- self$old_snaps$snaps
-        test_name <- test_description(self$desc)
-        for (variant in names(snaps)) {
-          # In the case of subtests, snaps are named a / b / c1, a / b / c2 etc.
-          # So if we run a / b, we want to remove a / b, a / b / c, a / b / c2
-          # Subtests that use / in their names are not currently supported.
-          matches <- startsWith(names(snaps[[variant]]), test_name)
-          # Can't just remove because we want to preserve order
-          snaps[[variant]][matches] <- rep(list(NULL), sum(matches))
-        }
-        self$cur_snaps$snaps <- snaps
+      if (
+        length(self$desc) > 0 && "_default" %in% names(self$old_snaps$snaps)
+      ) {
+        # When filtering tests, start from old snapshots and clear each test's
+        # old snapshots in start_test() as it actually runs. Non-default
+        # variants are seeded lazily in take_snapshot() so untouched variants
+        # (e.g. other OS / R versions) are never modified.
+        self$cur_snaps$snaps[["_default"]] <- self$old_snaps$snaps[["_default"]]
+        self$new_snaps$snaps[["_default"]] <- self$old_snaps$snaps[["_default"]]
       }
 
       if (!is.null(test)) {
@@ -64,6 +63,16 @@ SnapshotReporter <- R6::R6Class(
       }
 
       self$test <- gsub("\n", "", test)
+      if (length(self$desc) > 0 && !(self$test %in% self$tests_seen)) {
+        self$tests_seen <- c(self$tests_seen, self$test)
+        for (variant in names(self$cur_snaps$snaps)) {
+          if (self$test %in% names(self$cur_snaps$snaps[[variant]])) {
+            # Can't just remove because we want to preserve order
+            self$cur_snaps$snaps[[variant]][self$test] <- list(NULL)
+            self$new_snaps$snaps[[variant]][self$test] <- list(NULL)
+          }
+        }
+      }
     },
 
     # Called by expectation
@@ -77,6 +86,21 @@ SnapshotReporter <- R6::R6Class(
       trace_env = caller_env()
     ) {
       check_string(self$test, allow_empty = FALSE)
+      if (
+        length(self$desc) > 0 &&
+          !(variant %in% names(self$cur_snaps$snaps)) &&
+          variant %in% names(self$old_snaps$snaps)
+      ) {
+        snaps <- self$old_snaps$snaps[[variant]]
+        seen <- intersect(
+          setdiff(self$tests_seen, self$tests_reset),
+          names(snaps)
+        )
+        snaps[seen] <- rep(list(NULL), length(seen))
+        self$cur_snaps$snaps[[variant]] <- snaps
+        self$new_snaps$snaps[[variant]] <- snaps
+      }
+
       i <- self$new_snaps$append(self$test, variant, save(value))
 
       old_raw <- self$old_snaps$get(self$test, variant, i)
@@ -164,12 +188,15 @@ SnapshotReporter <- R6::R6Class(
       }
 
       # If expectation errors or skips, need to copy snapshots from old to cur
+      # and new
       # TODO: the logic is not correct here for subtests, probably because
       # the code was not written under the assumption that start_test()
       # generates a stack of tests. You can see the problem by running
       # local_on_cran() then testing describe.R.
       if (expectation_error(result) || expectation_skip(result)) {
+        self$tests_reset <- union(self$tests_reset, self$test)
         self$cur_snaps$reset(self$test, self$old_snaps)
+        self$new_snaps$reset(self$test, self$old_snaps)
       }
     },
 
@@ -189,7 +216,11 @@ SnapshotReporter <- R6::R6Class(
     end_reporter = function() {
       # clean up if we've seen all files
       tests <- context_name(find_test_scripts(".", full.names = FALSE))
-      if (!on_ci() && all(tests %in% self$test_file_seen)) {
+      if (
+        length(self$desc) == 0 &&
+          !on_ci() &&
+          all(tests %in% self$test_file_seen)
+      ) {
         snapshot_cleanup(
           self$snap_dir,
           test_files_seen = self$test_file_seen,
