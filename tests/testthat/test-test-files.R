@@ -74,9 +74,9 @@ test_that("test_dir() can filter by desc and skips non-matching files", {
       reporter = ProgressReporter$new(show_praise = FALSE)
     )
   )
-  expect_true(any(grepl("basic", out, fixed = TRUE)))
-  expect_false(any(grepl("failures", out, fixed = TRUE)))
-  expect_false(any(grepl("errors", out, fixed = TRUE)))
+  expect_match(out, "basic", fixed = TRUE, all = FALSE)
+  expect_no_match(out, "failures", fixed = TRUE)
+  expect_no_match(out, "errors", fixed = TRUE)
 
   # Zero matches across all files returns empty results without error
   empty <- test_dir(

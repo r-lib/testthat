@@ -301,5 +301,5 @@ test_that("parallel snapshots preserve untouched tests on match and accept", {
   )
   accepted <- snap_from_md(readLines(file.path(snaps, "snap-1.md")))
   expect_equal(names(accepted), c("snapshot", "second test"))
-  expect_true(any(grepl("100", accepted[["second test"]], fixed = TRUE)))
+  expect_match(accepted[["second test"]], "100", fixed = TRUE)
 })
