@@ -3,7 +3,8 @@
 #' @description
 #' These expectations are the opposite of [expect_error()],
 #' `expect_warning()`, `expect_message()`, and `expect_condition()`. They
-#' assert the absence of an error, warning, or message, respectively.
+#' assert the absence of an error, a warning, a message, or any condition,
+#' respectively.
 #'
 #' @inheritParams expect_error
 #' @param message,class The default, `message = NULL, class = NULL`,
@@ -25,6 +26,14 @@
 #'   another package, either protect the test with `skip_on_cran()` or
 #'   use `expect_snapshot()`.
 #' @inheritParams rlang::args_dots_empty
+#' @section Testthat expectations also signal conditions:
+#' A passing expectation signals an `expectation_success` condition.
+#' For example, `expect_no_condition(expect_true(TRUE))` fails because it
+#' catches the success condition from `expect_true(TRUE)`.
+#'
+#' To check for a specific kind of condition, use the corresponding
+#' expectation. For example, `expect_no_warning(expect_true(TRUE))`
+#' passes.
 #' @export
 #' @examples
 #' expect_no_warning(1 + 1)
