@@ -96,6 +96,38 @@ test_that("test_dir() can filter by desc and skips non-matching files", {
   )
 })
 
+test_that("test_dir() avoids starting parallel workers when desc matches <= 1 file", {
+  withr::local_envvar(TESTTHAT_PARALLEL = "TRUE")
+
+  # 1 matching file drops to serial (no "Starting ... test process" message)
+  expect_no_message(
+    capture.output(
+      res <- test_dir(
+        test_path("test_dir"),
+        desc = "logical tests",
+        reporter = "summary"
+      )
+    ),
+    message = "Starting"
+  )
+  expect_equal(
+    as.data.frame(res)$test,
+    c("logical tests act as expected", "logical tests ignore attributes")
+  )
+
+  # 0 matching files drops to serial with default (NULL) reporter too
+  expect_no_message(
+    capture.output(
+      empty <- test_dir(
+        test_path("test_dir"),
+        desc = "does not match anything"
+      )
+    ),
+    message = "Starting"
+  )
+  expect_length(empty, 0)
+})
+
 test_that("test_local() can filter by desc", {
   withr::local_envvar(TESTTHAT_PARALLEL = "FALSE")
   res <- test_local(

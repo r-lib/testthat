@@ -172,6 +172,8 @@ source_dir <- function(
   shuffle = FALSE,
   desc = NULL
 ) {
+  check_desc(desc)
+
   files <- sort(dir(path, pattern, full.names = TRUE))
 
   error_call <- current_env()

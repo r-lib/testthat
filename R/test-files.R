@@ -55,6 +55,7 @@ test_dir <- function(
   desc = NULL
 ) {
   load_package <- arg_match(load_package)
+  check_desc(desc)
 
   start_first <- find_test_start_first(path, load_package, package)
   test_paths <- find_test_scripts(
@@ -70,8 +71,20 @@ test_dir <- function(
 
   want_parallel <- find_parallel(path, load_package, package) &&
     length(test_paths) > 1
-
-  reporter <- find_reporter(reporter %||% default_reporter(want_parallel))
+  if (!is.null(reporter)) {
+    reporter <- find_reporter(reporter)
+    want_parallel <- want_parallel && reporter$capabilities$parallel_support
+  }
+  if (want_parallel && length(desc) > 0) {
+    test_paths <- keep(
+      test_paths,
+      \(p) length(parse_source_file(file.path(path, p), desc = desc)) > 0L
+    )
+    want_parallel <- length(test_paths) > 1
+  }
+  if (is.null(reporter)) {
+    reporter <- find_reporter(default_reporter(want_parallel))
+  }
   parallel <- want_parallel && reporter$capabilities$parallel_support
 
   test_files(

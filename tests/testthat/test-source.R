@@ -300,6 +300,10 @@ test_that("source_dir() passes desc", {
   source_dir(dir, env = env, desc = "beta", wrap = FALSE)
   expect_false(exists("from_a", envir = env, inherits = FALSE))
   expect_true(exists("from_b", envir = env, inherits = FALSE))
+
+  empty <- withr::local_tempdir()
+  expect_error(source_dir(empty, desc = 1), "character vector")
+  expect_error(source_dir(empty, desc = NA_character_), "missing values")
 })
 
 test_that("source_dir()", {

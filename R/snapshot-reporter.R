@@ -12,6 +12,7 @@ SnapshotReporter <- R6::R6Class(
     fail_on_new = NULL,
     desc = NULL,
     tests_seen = character(),
+    tests_reset = character(),
 
     old_snaps = NULL,
     cur_snaps = NULL,
@@ -32,6 +33,7 @@ SnapshotReporter <- R6::R6Class(
       self$test_file_seen <- c(self$test_file_seen, self$file)
       self$snap_file_saved <- character()
       self$tests_seen <- character()
+      self$tests_reset <- character()
 
       self$variants_changed <- character()
 
@@ -39,10 +41,15 @@ SnapshotReporter <- R6::R6Class(
       self$cur_snaps <- FileSnaps$new(self$snap_dir, self$file, type = "cur")
       self$new_snaps <- FileSnaps$new(self$snap_dir, self$file, type = "new")
 
-      if (length(self$desc) > 0) {
-        # When filtering tests, start from all old snapshots and clear each
-        # test's old snapshots in start_test() as it actually runs.
-        self$cur_snaps$snaps <- self$old_snaps$snaps
+      if (
+        length(self$desc) > 0 && "_default" %in% names(self$old_snaps$snaps)
+      ) {
+        # When filtering tests, start from old snapshots and clear each test's
+        # old snapshots in start_test() as it actually runs. Non-default
+        # variants are seeded lazily in take_snapshot() so untouched variants
+        # (e.g. other OS / R versions) are never modified.
+        self$cur_snaps$snaps[["_default"]] <- self$old_snaps$snaps[["_default"]]
+        self$new_snaps$snaps[["_default"]] <- self$old_snaps$snaps[["_default"]]
       }
 
       if (!is.null(test)) {
@@ -58,14 +65,13 @@ SnapshotReporter <- R6::R6Class(
       self$test <- gsub("\n", "", test)
       if (length(self$desc) > 0 && !(self$test %in% self$tests_seen)) {
         self$tests_seen <- c(self$tests_seen, self$test)
-        snaps <- self$cur_snaps$snaps
-        for (variant in names(snaps)) {
-          if (self$test %in% names(snaps[[variant]])) {
+        for (variant in names(self$cur_snaps$snaps)) {
+          if (self$test %in% names(self$cur_snaps$snaps[[variant]])) {
             # Can't just remove because we want to preserve order
-            snaps[[variant]][self$test] <- list(NULL)
+            self$cur_snaps$snaps[[variant]][self$test] <- list(NULL)
+            self$new_snaps$snaps[[variant]][self$test] <- list(NULL)
           }
         }
-        self$cur_snaps$snaps <- snaps
       }
     },
 
@@ -80,6 +86,21 @@ SnapshotReporter <- R6::R6Class(
       trace_env = caller_env()
     ) {
       check_string(self$test, allow_empty = FALSE)
+      if (
+        length(self$desc) > 0 &&
+          !(variant %in% names(self$cur_snaps$snaps)) &&
+          variant %in% names(self$old_snaps$snaps)
+      ) {
+        snaps <- self$old_snaps$snaps[[variant]]
+        seen <- intersect(
+          setdiff(self$tests_seen, self$tests_reset),
+          names(snaps)
+        )
+        snaps[seen] <- rep(list(NULL), length(seen))
+        self$cur_snaps$snaps[[variant]] <- snaps
+        self$new_snaps$snaps[[variant]] <- snaps
+      }
+
       i <- self$new_snaps$append(self$test, variant, save(value))
 
       old_raw <- self$old_snaps$get(self$test, variant, i)
@@ -167,12 +188,15 @@ SnapshotReporter <- R6::R6Class(
       }
 
       # If expectation errors or skips, need to copy snapshots from old to cur
+      # and new
       # TODO: the logic is not correct here for subtests, probably because
       # the code was not written under the assumption that start_test()
       # generates a stack of tests. You can see the problem by running
       # local_on_cran() then testing describe.R.
       if (expectation_error(result) || expectation_skip(result)) {
+        self$tests_reset <- union(self$tests_reset, self$test)
         self$cur_snaps$reset(self$test, self$old_snaps)
+        self$new_snaps$reset(self$test, self$old_snaps)
       }
     },
 
