@@ -1,5 +1,6 @@
 # testthat (development version)
 
+* `expect_message()` and related expectations now show the pattern and first message when no message matches the pattern in edition 3 (#2319).
 * `run_cpp_tests()` no longer accidentally reports that a test has been skipped (#2315).
 * `expect_setequal()` uses better wording in the results (@mcol, #2310).
 * `expect_shape()` evaluates `object` only once (@michaelchirico, #2345).
