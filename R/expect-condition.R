@@ -312,6 +312,7 @@ expect_condition_matching_ <- function(
   error_call = caller_env()
 ) {
   check_condition_dots(regexp, ..., error_call = error_call)
+  first_mismatch <- NULL
   matcher <- cnd_matcher(
     base_class,
     class,
@@ -319,6 +320,9 @@ expect_condition_matching_ <- function(
     ...,
     inherit = inherit,
     ignore_deprecation = base_class == "warning" && identical(regexp, NA),
+    on_mismatch = function(message) {
+      first_mismatch <<- first_mismatch %||% message
+    },
     error_call = error_call
   )
 
@@ -330,7 +334,17 @@ expect_condition_matching_ <- function(
   )
 
   expected <- !identical(regexp, NA)
-  msg <- compare_condition_3e(base_class, class, act$cap, act$lab, expected)
+  if (is.null(act$cap) && !is.null(first_mismatch)) {
+    msg <- sprintf(
+      "No %s from %s matched %s.\nFirst message: %s",
+      class %||% base_class,
+      act$lab,
+      encodeString(regexp, quote = '"'),
+      encodeString(first_mismatch, quote = '"')
+    )
+  } else {
+    msg <- compare_condition_3e(base_class, class, act$cap, act$lab, expected)
+  }
 
   # Access error fields with `[[` rather than `$` because the
   # `$.Throwable` from the rJava package throws with unknown fields
@@ -358,6 +372,7 @@ cnd_matcher <- function(
   ...,
   inherit = TRUE,
   ignore_deprecation = FALSE,
+  on_mismatch = NULL,
   error_call = caller_env()
 ) {
   check_string(class, allow_null = TRUE, call = error_call)
@@ -381,7 +396,14 @@ cnd_matcher <- function(
       }
       if (!is.null(regexp) && !identical(regexp, NA)) {
         withCallingHandlers(
-          grepl(regexp, conditionMessage(x), ...),
+          {
+            message <- conditionMessage(x)
+            matched <- grepl(regexp, message, ...)
+            if (!matched && !is.null(on_mismatch)) {
+              on_mismatch(message)
+            }
+            matched
+          },
           error = function(e) {
             cli::cli_abort(
               "Failed to compare {base_class} to {.arg regexp}.",
