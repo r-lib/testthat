@@ -22,7 +22,8 @@ snapshot_download_gh <- function(repository, run_id, dest_dir = ".") {
 
   check_installed("gh")
 
-  dest_snaps <- file.path(dest_dir, "tests", "testthat", "_snaps")
+  tests_dir <- file.path(dest_dir, "tests", "testthat")
+  dest_snaps <- file.path(tests_dir, "_snaps")
   if (!dir.exists(dest_snaps)) {
     cli::cli_abort("No snapshot directory found in {.file {dest_dir}}.")
   }
@@ -39,7 +40,20 @@ snapshot_download_gh <- function(repository, run_id, dest_dir = ".") {
   }
   inner_dir <- files[[1]]
   src_snaps <- file.path(inner_dir, "tests", "testthat", "_snaps")
-  dir_copy(src_snaps, dest_snaps)
+  if (any(dir_copy(src_snaps, dest_snaps))) {
+    args <- if (dest_dir == ".") {
+      ""
+    } else {
+      paste0("path = ", encodeString(tests_dir, quote = '"'))
+    }
+    cli::cli_inform(c(
+      "=" = "Snapshots",
+      " " = "Use these commands to process the downloaded snapshots.",
+      "*" = "Run {.run testthat::snapshot_accept({args})} to accept all changes.",
+      "*" = "Run {.run testthat::snapshot_review({args})} to review all changes."
+    ))
+  }
+  invisible()
 }
 
 gh_find_job <- function(repository, run_id) {
@@ -126,8 +140,7 @@ dir_copy <- function(src_dir, dst_dir) {
     ))
   }
 
-  file.copy(src_files[!same], dst_files[!same], overwrite = TRUE)
-  invisible()
+  invisible(file.copy(src_files[!same], dst_files[!same], overwrite = TRUE))
 }
 
 same_file <- function(x, y) {
