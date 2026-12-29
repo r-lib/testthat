@@ -398,7 +398,7 @@ test_that("generates actionable error message", {
 #>   safe_write_lines(letters, path)
 #> Condition
 #>   Error in `safe_write_lines()`:
-#>   ! '/tmp/RtmpOIVGfy/file28c940a7fd6c' already exists.
+#>   ! '/tmp/RtmpCvHO0J/file2771cafd71a' already exists.
 #>   i Set `overwrite = TRUE` to overwrite
 #> Test passed with 1 success 🎊.
 ```
@@ -415,8 +415,8 @@ test_that("generates actionable error message", {
 #>     safe_write_lines(letters, path)
 #>   Condition
 #>     Error in `safe_write_lines()`:
-#> -   ! '/tmp/RtmpOIVGfy/file28c940a7fd6c' already exists.
-#> +   ! '/tmp/RtmpOIVGfy/file28c9761b8308' already exists.
+#> -   ! '/tmp/RtmpCvHO0J/file2771cafd71a' already exists.
+#> +   ! '/tmp/RtmpCvHO0J/file27712676183' already exists.
 #>     i Set `overwrite = TRUE` to overwrite
 #> * Run `testthat::snapshot_accept("snapshotting.Rmd")` to accept the change.
 #> * Run `testthat::snapshot_review("snapshotting.Rmd")` to review the change.
