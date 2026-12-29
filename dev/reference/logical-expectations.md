@@ -38,6 +38,12 @@ expect_false(object, info = NULL, label = NULL)
 
 ## See also
 
+[`expect_all_true()`](https://testthat.r-lib.org/dev/reference/expect_all_equal.md)
+and
+[`expect_all_false()`](https://testthat.r-lib.org/dev/reference/expect_all_equal.md)
+check every element of a nonempty logical vector and report which
+elements differ.
+
 Other expectations:
 [`comparison-expectations`](https://testthat.r-lib.org/dev/reference/comparison-expectations.md),
 [`equality-expectations`](https://testthat.r-lib.org/dev/reference/equality-expectations.md),
@@ -82,6 +88,7 @@ show_failure(expect_equal(length(a), 3))
 #> `expected`: 3.0
 #> 
 
+# For a logical vector, expect_all_true() identifies the failing elements.
 x <- c(TRUE, TRUE, FALSE, TRUE)
 show_failure(expect_true(all(x)))
 #> Failed expectation:

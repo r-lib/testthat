@@ -105,7 +105,9 @@ alternatives in <a href="quasi_label.html">quasi_label</a>.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>Other expectations:
+    <div class="dont-index"><p><code><a href="expect_all_equal.html">expect_all_true()</a></code> and <code><a href="expect_all_equal.html">expect_all_false()</a></code> check every element of
+a nonempty logical vector and report which elements differ.</p>
+<p>Other expectations:
 <code><a href="comparison-expectations.html">comparison-expectations</a></code>,
 <code><a href="equality-expectations.html">equality-expectations</a></code>,
 <code><a href="expect_error.html">expect_error()</a></code>,
@@ -149,6 +151,7 @@ alternatives in <a href="quasi_label.html">quasi_label</a>.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> `expected`: <span style="color: #00BB00;">3.0</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># For a logical vector, expect_all_true() identifies the failing elements.</span></span></span>
 <span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="expect_success.html">show_failure</a></span><span class="op">(</span><span class="fu">expect_true</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Failed expectation:</span></span>

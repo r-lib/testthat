@@ -79,16 +79,15 @@ expect_condition(
 
   Regular expression to test against.
 
-  - A character vector giving a regular expression that must match the
-    error message.
+  - A single character string giving a regular expression that must
+    match the condition message. Use a pattern such as `"foo|bar"` to
+    match either alternative.
 
-  - If `NULL`, the default, asserts that there should be an error, but
-    doesn't test for a specific value.
+  - `NULL` (the default) accepts any message for the expected condition.
 
-  - If `NA`, asserts that there should be no errors, but we now
-    recommend using
+  - `NA` checks for the absence of the expected condition. Prefer
     [`expect_no_error()`](https://testthat.r-lib.org/dev/reference/expect_no_error.md)
-    and friends instead.
+    and friends for this check.
 
   Note that you should only use `message` with errors/warnings/messages
   that you generate. Avoid tests that rely on the specific text
