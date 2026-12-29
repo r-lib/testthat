@@ -158,7 +158,7 @@ older R versions.</p></li>
 <span><span class="fu"><a href="../reference/skip.html">skip_if_not</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/capabilities.html" class="external-link">capabilities</a></span><span class="op">(</span><span class="st">"profmem"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Only run if we've opted-in to slow tests with an env var</span></span>
-<span><span class="fu"><a href="../reference/skip.html">skip_if</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"RUN_SLOW_TESTS"</span><span class="op">)</span> <span class="op">==</span> <span class="st">"true"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/skip.html">skip_if</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"RUN_SLOW_TESTS"</span><span class="op">)</span> <span class="op">!=</span> <span class="st">"true"</span><span class="op">)</span></span></code></pre></div>
 <p>All reporters show which tests are skipped. As of testthat 3.0.0,
 ProgressReporter (used interactively) and CheckReporter (used inside
 <code>R CMD check</code>) also display a summary of skips across all

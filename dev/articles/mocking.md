@@ -302,7 +302,7 @@ function to mock.
 
 unix_time <- function() unclass(Sys.time())
 unix_time()
-#> [1] 1798552571
+#> [1] 1798553262
 ```
 
 Now I’m going to create a function factory that makes it easy to compute
@@ -320,7 +320,7 @@ elapsed <- function() {
 timer <- elapsed()
 Sys.sleep(0.5)
 timer()
-#> [1] 0.5019701
+#> [1] 0.5016313
 ```
 
 Imagine trying to test this function without mocking! You’d probably
