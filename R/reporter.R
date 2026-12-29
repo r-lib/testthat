@@ -94,9 +94,7 @@ Reporter <- R6::R6Class(
 
     # The live parallel loop selects the current test before replaying events.
     .resume_test = function(context, test) {
-      old <- private$resuming_test
-      private$resuming_test <- TRUE
-      withr::defer(private$resuming_test <- old)
+      local_resuming_test(private)
       self$start_test(context, test)
     },
 
@@ -125,6 +123,12 @@ Reporter <- R6::R6Class(
   ),
   private = list(resuming_test = FALSE)
 )
+
+local_resuming_test <- function(private, frame = caller_env()) {
+  old <- private$resuming_test
+  private$resuming_test <- TRUE
+  withr::defer(private$resuming_test <- old, frame)
+}
 
 #' Determine default reporters
 #'
