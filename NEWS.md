@@ -7,6 +7,7 @@
 * `expect_setequal()` uses better wording in the results (@mcol, #2310).
 * `expect_shape()` evaluates `object` only once (@michaelchirico, #2345).
 * `SlowReporter()` outputs the correct number of additional slow tests after the slowest 10 when there are more than 10 slow tests overall (@mcol, #2370).
+* `expect_snapshot_file()` no longer deletes the `.new` file as an "unused" snapshot when the snapshot name contains more than one dot (#2326).
 
 # testthat 3.3.2
 
