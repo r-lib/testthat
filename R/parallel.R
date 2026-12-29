@@ -143,7 +143,7 @@ parallel_event_loop_smooth <- function(queue, reporters, test_dir) {
 
       if (m$cmd != "DONE") {
         reporters$multi$start_file(m$filename)
-        reporters$multi$.resume_test(m$context, m$test)
+        local_resuming_test(reporters$multi, m$context, m$test)
         if (m$type == "snapshotter") {
           snapshotter <- getOption("testthat.snapshotter")
           do.call(snapshotter[[m$cmd]], m$args)
@@ -159,6 +159,12 @@ parallel_event_loop_smooth <- function(queue, reporters, test_dir) {
       reporters$multi$update()
     }
   }
+}
+
+# Only the reporter resuming a test should ignore the synthetic start.
+local_resuming_test <- function(reporter, context, test) {
+  local_bindings(resuming_reporter = reporter, .env = the)
+  reporter$start_test(context, test)
 }
 
 parallel_event_loop_chunky <- function(queue, reporters, test_dir) {

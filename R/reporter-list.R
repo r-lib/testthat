@@ -24,7 +24,7 @@ ListReporter <- R6::R6Class(
     },
 
     start_test = function(context, test) {
-      if (private$resuming_test) {
+      if (identical(the$resuming_reporter, self)) {
         return(invisible())
       }
 

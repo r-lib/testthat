@@ -27,8 +27,11 @@ MultiReporter <- R6::R6Class(
       o_apply(self$reporters, "start_context", context)
     },
     start_test = function(context, test) {
-      method <- if (private$resuming_test) ".resume_test" else "start_test"
-      o_apply(self$reporters, method, context, test)
+      if (identical(the$resuming_reporter, self)) {
+        lapply(self$reporters, local_resuming_test, context, test)
+      } else {
+        o_apply(self$reporters, "start_test", context, test)
+      }
     },
     add_result = function(context, test, result) {
       o_apply(

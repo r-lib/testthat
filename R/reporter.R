@@ -92,12 +92,6 @@ Reporter <- R6::R6Class(
       cli::cat_rule(..., file = self$out)
     },
 
-    # The live parallel loop selects the current test before replaying events.
-    .resume_test = function(context, test) {
-      local_resuming_test(private)
-      self$start_test(context, test)
-    },
-
     # The hierarchy of contexts are implied - a context starts with a
     # call to context(), and ends either with the end of the file, or
     # with the next call to context() in the same file. These private
@@ -120,15 +114,8 @@ Reporter <- R6::R6Class(
       }
       invisible()
     }
-  ),
-  private = list(resuming_test = FALSE)
+  )
 )
-
-local_resuming_test <- function(private, frame = caller_env()) {
-  old <- private$resuming_test
-  private$resuming_test <- TRUE
-  withr::defer(private$resuming_test <- old, frame)
-}
 
 #' Determine default reporters
 #'
