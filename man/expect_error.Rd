@@ -109,8 +109,12 @@ In the 3rd edition, these functions match (at most) a single condition. All
 additional and non-matching (if \code{regexp} or \code{class} are used) conditions
 will bubble up outside the expectation. If these additional conditions
 are important you'll need to catch them with additional
-\code{expect_message()}/\code{expect_warning()} calls; if they're unimportant you
-can ignore with \code{\link[=suppressMessages]{suppressMessages()}}/\code{\link[=suppressWarnings]{suppressWarnings()}}.
+\code{expect_message()}/\code{expect_warning()} calls. Nest or pipe the expectations
+to check several conditions from a single evaluation. Set
+\code{Config/testthat/edition: 3} in your package's \code{DESCRIPTION}, or use
+\code{\link[=local_edition]{local_edition()}} inside an individual test.
+If the additional conditions are unimportant, use
+\code{\link[=suppressMessages]{suppressMessages()}}/\code{\link[=suppressWarnings]{suppressWarnings()}}.
 
 It can be tricky to test for a combination of different conditions,
 such as a message followed by an error. \code{\link[=expect_snapshot]{expect_snapshot()}} is
@@ -177,6 +181,18 @@ f <- function(x) {
 expect_message(f(-1))
 expect_message(f(-1), "already negative")
 expect_message(f(1), NA)
+
+# Check two messages from one call
+announce <- function() {
+  message("Starting")
+  message("Finished")
+}
+test_that("announce reports progress", {
+  local_edition(3)
+  announce() |>
+    expect_message("Starting") |>
+    expect_message("Finished")
+})
 }
 \seealso{
 \code{\link[=expect_no_error]{expect_no_error()}}, \code{expect_no_warning()},

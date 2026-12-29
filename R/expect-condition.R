@@ -10,8 +10,12 @@
 #' additional and non-matching (if `regexp` or `class` are used) conditions
 #' will bubble up outside the expectation. If these additional conditions
 #' are important you'll need to catch them with additional
-#' `expect_message()`/`expect_warning()` calls; if they're unimportant you
-#' can ignore with [suppressMessages()]/[suppressWarnings()].
+#' `expect_message()`/`expect_warning()` calls. Nest or pipe the expectations
+#' to check several conditions from a single evaluation. Set
+#' `Config/testthat/edition: 3` in your package's `DESCRIPTION`, or use
+#' [local_edition()] inside an individual test.
+#' If the additional conditions are unimportant, use
+#' [suppressMessages()]/[suppressWarnings()].
 #'
 #' It can be tricky to test for a combination of different conditions,
 #' such as a message followed by an error. [expect_snapshot()] is
@@ -105,6 +109,18 @@
 #' expect_message(f(-1))
 #' expect_message(f(-1), "already negative")
 #' expect_message(f(1), NA)
+#'
+#' # Check two messages from one call
+#' announce <- function() {
+#'   message("Starting")
+#'   message("Finished")
+#' }
+#' test_that("announce reports progress", {
+#'   local_edition(3)
+#'   announce() |>
+#'     expect_message("Starting") |>
+#'     expect_message("Finished")
+#' })
 expect_error <- function(
   object,
   regexp = NULL,
