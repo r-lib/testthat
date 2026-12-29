@@ -22,8 +22,11 @@ as a string (e.g. "summary") or as an R6 object
 
 See \link{Reporter} for more details and a list of built-in reporters.}
 
-\item{desc}{Optionally, supply a string here to run only a single
-test (\code{test_that()} or \code{describe()}) with this \code{desc}ription.}
+\item{desc}{A character vector used to filter tests by description.
+Tests whose description contains \code{desc} (using fixed substring matching)
+are run, along with any preceding non-test code. Supply a character vector
+of length > 1 to recursively filter nested subtests (e.g. \code{\link[=it]{it()}} inside
+\code{\link[=describe]{describe()}}). Files with no matching tests are skipped.}
 
 \item{package}{If these tests belong to a package, the name of the package.}
 

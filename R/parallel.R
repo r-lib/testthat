@@ -39,6 +39,7 @@ test_files_parallel <- function(
   env = NULL,
   stop_on_failure = FALSE,
   stop_on_warning = FALSE,
+  desc = NULL,
   wrap = TRUE, # unused, to match test_files signature
   load_package = c("none", "installed", "source"),
   shuffle = FALSE
@@ -60,11 +61,12 @@ test_files_parallel <- function(
     load_helpers = load_helpers,
     num_workers = num_workers,
     load_package = load_package,
-    shuffle = shuffle
+    shuffle = shuffle,
+    desc = desc
   )
 
   withr::with_dir(test_dir, {
-    reporters <- test_files_reporter(reporter, "parallel")
+    reporters <- test_files_reporter(reporter, "parallel", desc = desc)
     with_reporter(reporters$multi, {
       parallel_updates <- reporter$capabilities$parallel_updates
       if (parallel_updates) {
@@ -185,7 +187,7 @@ parallel_event_loop_chunky <- function(queue, reporters, test_dir) {
       # with the local reporters. This prevents out of order reporting.
       if (m$cmd != "DONE") {
         files[[m$filename]] <- append(files[[m$filename]], list(m))
-      } else {
+      } else if (!is.null(m$filename)) {
         replay_events(reporters$multi, files[[m$filename]])
         reporters$multi$end_context_if_started()
         files[[m$filename]] <- NULL
@@ -212,7 +214,8 @@ queue_setup <- function(
   num_workers,
   load_helpers,
   load_package,
-  shuffle = FALSE
+  shuffle = FALSE,
+  desc = NULL
 ) {
   # TODO: observe `load_package`, but the "none" default is not
   # OK for the subprocess, because it'll not have the tested package
@@ -251,11 +254,11 @@ queue_setup <- function(
   })
   queue <- task_q$new(concurrency = num_workers, load_hook = load_hook)
 
-  fun <- transport_fun(function(path, shuffle) {
-    asNamespace("testthat")$queue_task(path, shuffle)
+  fun <- transport_fun(function(path, shuffle, desc) {
+    asNamespace("testthat")$queue_task(path, shuffle = shuffle, desc = desc)
   })
   for (path in test_paths) {
-    queue$push(fun, list(path, shuffle))
+    queue$push(fun, list(path, shuffle, desc))
   }
 
   queue
@@ -286,9 +289,12 @@ queue_process_setup <- function(
   the$testing_env <- env
 }
 
-queue_task <- function(path, shuffle = FALSE) {
+queue_task <- function(path, shuffle = FALSE, desc = NULL) {
   withr::local_envvar("TESTTHAT_IS_PARALLEL" = "true")
-  snapshotter <- SubprocessSnapshotReporter$new(snap_dir = "_snaps")
+  snapshotter <- SubprocessSnapshotReporter$new(
+    snap_dir = "_snaps",
+    desc = desc
+  )
   withr::local_options(testthat.snapshotter = snapshotter)
   reporters <- list(
     SubprocessReporter$new(),
@@ -297,7 +303,7 @@ queue_task <- function(path, shuffle = FALSE) {
   multi <- MultiReporter$new(reporters = reporters)
   with_reporter(
     multi,
-    test_one_file(path, env = the$testing_env, shuffle = shuffle)
+    test_one_file(path, env = the$testing_env, desc = desc, shuffle = shuffle)
   )
   NULL
 }

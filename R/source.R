@@ -5,9 +5,11 @@
 #' @param path Path to files.
 #' @param pattern Regular expression used to filter files.
 #' @param env Environment in which to evaluate code.
-#' @param desc A character vector used to filter tests. This is used to
-#'   (recursively) filter the content of the file, so that only the non-test
-#'   code up to and including the matching test is run.
+#' @param desc A character vector used to filter tests by description.
+#'   Tests whose description contains `desc` (using fixed substring matching)
+#'   are run, along with any preceding non-test code. Supply a character vector
+#'   of length > 1 to recursively filter nested subtests (e.g. [it()] inside
+#'   [describe()]). Files with no matching tests are skipped.
 #' @param chdir Change working directory to `dirname(path)`?
 #' @param wrap Automatically wrap all code within [test_that()]? This ensures
 #'   that all expectations are reported, even if outside a test block.
@@ -31,8 +33,30 @@ source_file <- function(
   if (!is.environment(env)) {
     stop_input_type(env, "an environment", call = error_call)
   }
-  check_character(desc, allow_null = TRUE)
+  check_desc(desc, error_call = error_call)
 
+  exprs <- parse_source_file(path, desc = desc, shuffle = shuffle)
+  eval_source_exprs(
+    exprs,
+    path = path,
+    env = env,
+    chdir = chdir,
+    wrap = wrap,
+    error_call = error_call
+  )
+}
+
+check_desc <- function(desc, error_call = caller_env()) {
+  check_character(desc, allow_null = TRUE, call = error_call)
+  if (anyNA(desc)) {
+    cli::cli_abort(
+      "{.arg desc} can't contain missing values.",
+      call = error_call
+    )
+  }
+}
+
+parse_source_file <- function(path, desc = NULL, shuffle = FALSE) {
   lines <- brio::read_lines(path)
   srcfile <- srcfilecopy(
     path,
@@ -49,8 +73,17 @@ source_file <- function(
   if (shuffle) {
     exprs <- sample(exprs)
   }
-  exprs <- filter_desc(exprs, desc, error_call = error_call)
+  filter_desc(exprs, desc)
+}
 
+eval_source_exprs <- function(
+  exprs,
+  path,
+  env = test_env(),
+  chdir = TRUE,
+  wrap = TRUE,
+  error_call = caller_env()
+) {
   n <- length(exprs)
   if (n == 0L) {
     return(invisible())
@@ -82,34 +115,42 @@ source_file <- function(
   }
 }
 
-filter_desc <- function(exprs, descs, error_call = caller_env()) {
+filter_desc <- function(exprs, descs) {
   if (length(descs) == 0) {
     return(exprs)
   }
   desc <- descs[[1]]
 
   subtest_idx <- which(unname(map_lgl(exprs, is_subtest)))
+  matching_idx <- keep(
+    subtest_idx,
+    \(idx) grepl(desc, exprs[[idx]][[2]], fixed = TRUE)
+  )
 
-  matching_idx <- keep(subtest_idx, \(idx) exprs[[idx]][[2]] == desc)
-  if (length(matching_idx) == 0) {
-    cli::cli_abort(
-      "Failed to find test with description {.str {desc}}.",
-      call = error_call
-    )
-  } else if (length(matching_idx) > 1) {
-    cli::cli_abort(
-      "Found multiple tests with description {.str {desc}}.",
-      call = error_call
-    )
+  if (length(descs) > 1) {
+    kept <- integer()
+    for (idx in matching_idx) {
+      body <- filter_desc(exprs[[idx]][[3]], descs[-1])
+      if (length(body) > 0) {
+        exprs[[idx]][[3]] <- body
+        kept <- c(kept, idx)
+      }
+    }
+    matching_idx <- kept
   }
 
-  # Want all code up to and including the matching test, except for subtests
-  keep_idx <- setdiff(seq2(1, matching_idx), setdiff(subtest_idx, matching_idx))
-  # Recursively inspect the components of the subtest
-  exprs[[matching_idx]][[3]] <- filter_desc(
-    exprs[[matching_idx]][[3]],
-    descs[-1],
-    error_call = error_call
+  if (length(matching_idx) == 0) {
+    if (is.call(exprs)) {
+      return(list())
+    }
+    return(exprs[integer()])
+  }
+
+  # Want all code up to and including the last matching test, except for
+  # non-matching subtests
+  keep_idx <- setdiff(
+    seq2(1, max(matching_idx)),
+    setdiff(subtest_idx, matching_idx)
   )
   exprs[keep_idx]
 }
@@ -128,8 +169,11 @@ source_dir <- function(
   env = test_env(),
   chdir = TRUE,
   wrap = TRUE,
-  shuffle = FALSE
+  shuffle = FALSE,
+  desc = NULL
 ) {
+  check_desc(desc)
+
   files <- sort(dir(path, pattern, full.names = TRUE))
 
   error_call <- current_env()
@@ -138,6 +182,7 @@ source_dir <- function(
       path,
       env = env,
       chdir = chdir,
+      desc = desc,
       wrap = wrap,
       shuffle = shuffle,
       error_call = error_call

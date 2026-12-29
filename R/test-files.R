@@ -51,9 +51,11 @@ test_dir <- function(
   stop_on_warning = FALSE,
   package = NULL,
   load_package = c("none", "installed", "source"),
-  shuffle = FALSE
+  shuffle = FALSE,
+  desc = NULL
 ) {
   load_package <- arg_match(load_package)
+  check_desc(desc)
 
   start_first <- find_test_start_first(path, load_package, package)
   test_paths <- find_test_scripts(
@@ -69,8 +71,20 @@ test_dir <- function(
 
   want_parallel <- find_parallel(path, load_package, package) &&
     length(test_paths) > 1
-
-  reporter <- find_reporter(reporter %||% default_reporter(want_parallel))
+  if (!is.null(reporter)) {
+    reporter <- find_reporter(reporter)
+    want_parallel <- want_parallel && reporter$capabilities$parallel_support
+  }
+  if (want_parallel && length(desc) > 0) {
+    test_paths <- keep(
+      test_paths,
+      \(p) length(parse_source_file(file.path(path, p), desc = desc)) > 0L
+    )
+    want_parallel <- length(test_paths) > 1
+  }
+  if (is.null(reporter)) {
+    reporter <- find_reporter(default_reporter(want_parallel))
+  }
   parallel <- want_parallel && reporter$capabilities$parallel_support
 
   test_files(
@@ -82,6 +96,7 @@ test_dir <- function(
     env = env,
     stop_on_failure = stop_on_failure,
     stop_on_warning = stop_on_warning,
+    desc = desc,
     load_package = load_package,
     parallel = parallel,
     shuffle = shuffle
@@ -97,8 +112,6 @@ test_dir <- function(
 #' @inheritSection test_dir Environments
 #' @param path Path to file.
 #' @param ... Additional parameters passed on to `test_dir()`
-#' @param desc Optionally, supply a string here to run only a single
-#'   test (`test_that()` or `describe()`) with this `desc`ription.
 #' @export
 #' @examples
 #' path <- testthat_example("success")
@@ -143,6 +156,8 @@ test_files <- function(
   shuffle = FALSE,
   error_call = caller_env()
 ) {
+  check_desc(desc, error_call = error_call)
+
   # Must keep these two blocks in sync
   if (parallel) {
     test_files_parallel(
@@ -154,6 +169,7 @@ test_files <- function(
       env = env,
       stop_on_failure = stop_on_failure,
       stop_on_warning = stop_on_warning,
+      desc = desc,
       load_package = load_package,
       shuffle = shuffle
     )
@@ -361,15 +377,21 @@ test_one_file <- function(
   shuffle = FALSE,
   error_call = caller_env()
 ) {
+  exprs <- parse_source_file(path, desc = desc, shuffle = shuffle)
+  if (length(desc) > 0 && length(exprs) == 0L) {
+    return(invisible())
+  }
+
   reporter <- get_reporter()
   withr::defer(teardown_run())
 
   reporter$start_file(path)
-  source_file(
-    path,
+  eval_source_exprs(
+    exprs,
+    path = path,
     env = env(env),
-    desc = desc,
-    shuffle = shuffle,
+    chdir = TRUE,
+    wrap = TRUE,
     error_call = error_call
   )
   reporter$end_context_if_started()
