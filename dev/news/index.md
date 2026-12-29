@@ -2,6 +2,11 @@
 
 ## testthat (development version)
 
+- [`auto_test()`](https://testthat.r-lib.org/dev/reference/auto_test.md)
+  now reruns individual test files correctly. The watcher called
+  `test_files()` without its required `test_package` and `test_paths`
+  arguments, so every test-file-only change errored instead of
+  rerunning.
 - [`run_cpp_tests()`](https://testthat.r-lib.org/dev/reference/run_cpp_tests.md)
   no longer accidentally reports that a test has been skipped
   ([\#2315](https://github.com/r-lib/testthat/issues/2315)).

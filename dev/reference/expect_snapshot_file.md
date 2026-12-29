@@ -130,7 +130,7 @@ save_png <- function(code, width = 400, height = 400) {
 }
 path <- save_png(plot(1:5))
 path
-#> [1] "/tmp/RtmpiQHXuD/file19787063df8c.png"
+#> [1] "/tmp/Rtmp2uQY5d/file18fe7d790798.png"
 
 if (FALSE) { # \dontrun{
 expect_snapshot_file(save_png(hist(mtcars$mpg)), "plot.png")
