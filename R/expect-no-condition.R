@@ -3,7 +3,11 @@
 #' @description
 #' These expectations are the opposite of [expect_error()],
 #' `expect_warning()`, `expect_message()`, and `expect_condition()`. They
-#' assert the absence of an error, warning, or message, respectively.
+#' assert the absence of an error, a warning, a message, or any condition,
+#' respectively.
+#'
+#' Even a passing testthat expectation signals a condition, so
+#' `expect_no_condition(expect_true(TRUE))` fails.
 #'
 #' @inheritParams expect_error
 #' @param message,class The default, `message = NULL, class = NULL`,

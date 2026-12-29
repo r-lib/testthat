@@ -45,7 +45,11 @@ use \code{expect_snapshot()}.}
 \description{
 These expectations are the opposite of \code{\link[=expect_error]{expect_error()}},
 \code{expect_warning()}, \code{expect_message()}, and \code{expect_condition()}. They
-assert the absence of an error, warning, or message, respectively.
+assert the absence of an error, a warning, a message, or any condition,
+respectively.
+
+Even a passing testthat expectation signals a condition, so
+\code{expect_no_condition(expect_true(TRUE))} fails.
 }
 \examples{
 expect_no_warning(1 + 1)
