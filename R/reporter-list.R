@@ -24,15 +24,21 @@ ListReporter <- R6::R6Class(
     },
 
     start_test = function(context, test) {
+      if (identical(the$resuming_reporter, self)) {
+        return(invisible())
+      }
+
       # is this a new test block?
       if (
         !identical(self$running[[self$current_file]]$context, context) ||
           !identical(self$running[[self$current_file]]$test, test)
       ) {
+        parent <- self$running[[self$current_file]]
         self$running[[self$current_file]]$context <- context
         self$running[[self$current_file]]$test <- test
         self$running[[self$current_file]]$expectations <- Stack$new()
         self$running[[self$current_file]]$start_time <- proc.time()
+        self$running[[self$current_file]]$parent <- parent
       }
     },
 
@@ -69,7 +75,8 @@ ListReporter <- R6::R6Class(
         results = results
       ))
 
-      self$running[[self$current_file]]$expectations <- NULL
+      parent <- self$running[[self$current_file]]$parent
+      self$running[[self$current_file]] <- parent
     },
 
     start_file = function(name) {

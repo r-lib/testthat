@@ -71,6 +71,80 @@ test_that("ListReporter and bare expectations", {
   expect_identical(df$test, c("before", "after"))
 })
 
+test_that("test_dir counts expectations around nested tests", {
+  withr::local_envvar(TESTTHAT_PARALLEL = "FALSE")
+  path <- withr::local_tempdir()
+  writeLines(
+    c(
+      'test_that("outer", {',
+      '  expect_true(FALSE)',
+      '  test_that("first", {',
+      '    expect_true(TRUE)',
+      '    test_that("deep", expect_true(TRUE))',
+      '    expect_true(TRUE)',
+      '  })',
+      '  expect_true(TRUE)',
+      '  test_that("second", expect_true(TRUE))',
+      '  expect_true(TRUE)',
+      '})'
+    ),
+    file.path(path, "test-nested.R")
+  )
+
+  results <- as.data.frame(
+    test_dir(path, reporter = "silent", stop_on_failure = FALSE)
+  )
+  expect_identical(
+    results$test,
+    c("outer / first / deep", "outer / first", "outer / second", "outer")
+  )
+  expect_equal(results$failed, c(0, 0, 0, 1))
+  expect_equal(results$passed, c(1, 2, 1, 2))
+  expect_error(test_dir(path, reporter = "silent"), "Test failures")
+
+  skip_on_covr()
+  withr::local_envvar(TESTTHAT_PARALLEL = "TRUE")
+  writeLines(
+    'test_that("other", expect_true(TRUE))',
+    file.path(path, "test-other.R")
+  )
+
+  ObservingReporter <- R6Class(
+    "ObservingReporter",
+    inherit = ListReporter,
+    public = list(
+      starts = 0L,
+      start_test = function(context, test) {
+        self$starts <- self$starts + 1L
+        super$start_test(context, test)
+      }
+    )
+  )
+  observer <- ObservingReporter$new()
+  reporter <- MultiReporter$new(list(ParallelProgressReporter$new(), observer))
+  reporter$capabilities$parallel_updates <- TRUE
+  capture.output(suppressMessages(
+    parallel <- test_dir(
+      path,
+      reporter = reporter,
+      package = "testthat",
+      load_package = "installed",
+      stop_on_failure = FALSE
+    )
+  ))
+  parallel <- as.data.frame(parallel)
+  expect_length(parallel$test, length(results$test) + 1L)
+  idx <- match(results$test, parallel$test)
+  expect_equal(parallel$failed[idx], results$failed)
+  expect_equal(parallel$passed[idx], results$passed)
+  observed <- as.data.frame(observer$get_results())
+  expect_equal(
+    observed[c("test", "failed", "passed")],
+    parallel[c("test", "failed", "passed")]
+  )
+  expect_gt(observer$starts, nrow(parallel))
+})
+
 test_that("works in parallel", {
   lr <- ListReporter$new()
 
