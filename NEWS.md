@@ -1,5 +1,7 @@
 # testthat (development version)
 
+* `expect_message()` and related expectations now show the pattern and first message when no message matches the pattern in edition 3 (#2319).
+
 * `auto_test()` now reruns individual test files correctly. The watcher called
   `test_files()` without its required `test_package` and `test_paths`
   arguments, so every test-file-only change errored instead of rerunning.

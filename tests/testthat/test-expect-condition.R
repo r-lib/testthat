@@ -159,6 +159,19 @@ test_that("regexp = NA checks for absence of message", {
   expect_snapshot_failure(expect_message(f(), NA))
 })
 
+test_that("expect_message shows the pattern and first unmatched message (#2319)", {
+  f <- function() {
+    message("first")
+    message("second")
+  }
+
+  expect_failure(
+    suppressMessages(expect_message(f(), "wanted")),
+    'matched "wanted".*First message: "first'
+  )
+  expect_message(expect_message(f(), "second"), "first")
+})
+
 test_that("expect_message validates its inputs", {
   expect_snapshot(error = TRUE, {
     expect_message(message("!"), regexp = 1)
