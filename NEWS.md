@@ -1,5 +1,7 @@
 # testthat (development version)
 
+* Snapshot hints point to the test directory when a test changes its working directory (#2335).
+
 * `auto_test()` now reruns individual test files correctly. The watcher called
   `test_files()` without its required `test_package` and `test_paths`
   arguments, so every test-file-only change errored instead of rerunning.
