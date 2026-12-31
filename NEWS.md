@@ -1,5 +1,7 @@
 # testthat (development version)
 
+* `test_dir()` reports test errors followed by other results, such as cleanup warnings (#2369).
+
 * `auto_test()` now reruns individual test files correctly. The watcher called
   `test_files()` without its required `test_package` and `test_paths`
   arguments, so every test-file-only change errored instead of rerunning.
